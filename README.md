@@ -1,6 +1,8 @@
 # Sound Pads
 
-An interactive soundboard web app — an expandable grid of colourful pads that play sound effects. Comes with 8 default meme sounds; add your own custom pads with custom colours, keybinds, and audio files (MP3, WAV, OGG, FLAC, AAC, M4A, WebM). Built with React 19 and Vite.
+An interactive soundboard web app — an expandable grid of colourful pads that play sound effects. Comes with 8 default meme sounds; add your own custom pads with custom colours, keybinds, and audio files (MP3, WAV, OGG, FLAC, AAC, M4A, WebM). Built with React 19, TypeScript and Vite.
+
+**English** | [简体中文](./README.zh.md)
 
 [![Demo](./media/demo-video.gif)](./media/demo-video.mp4)
 
@@ -54,6 +56,7 @@ Default pads are loaded from source code, not localStorage, so zero storage is c
 |---|---|
 | React | 19.2.7 |
 | Vite | 8.1.1 |
+| TypeScript | 6.0.3 |
 | CSS Grid + Flexbox | — |
 | HTML5 Audio | — |
 
@@ -62,12 +65,13 @@ Default pads are loaded from source code, not localStorage, so zero storage is c
 ```
 Sound Pads/
 ├── components/
-│   ├── Pad.jsx              # Individual sound pad component
-│   └── AddPad.jsx           # Custom pad form (name, colour, key, MP3 upload)
+│   ├── Pad.tsx              # Individual sound pad component
+│   └── AddPad.tsx           # Custom pad form (name, colour, key, MP3 upload)
 ├── src/
-│   ├── App.jsx              # Main app component (state, keyboard handling)
-│   ├── Index.jsx            # React entry point (mounts to #root)
-│   └── pads.js              # Pad configuration (colours, sounds, keys)
+│   ├── App.tsx              # Main app component (state, keyboard handling)
+│   ├── Index.tsx            # React entry point (mounts to #root)
+│   ├── pads.ts              # Pad configuration (colours, sounds, keys)
+│   └── types.ts             # Shared pad types (Pad, CustomPad, NewPadInput)
 ├── styles/
 │   └── Index.css            # Global styles (dark theme, grid layout)
 ├── public/
@@ -85,7 +89,8 @@ Sound Pads/
 │   └── demo.gif
 │   └── demo.png
 ├── Index.html               # HTML shell
-├── vite.config.js           # Vite configuration
+├── tsconfig.json            # TypeScript compiler options
+├── vite.config.ts           # Vite configuration
 ├── eslint.config.js         # ESLint flat config
 └── package.json             # Project metadata & scripts
 ```
@@ -118,6 +123,14 @@ npm run build
 npm run preview
 ```
 
+### Type Check
+
+```bash
+npm run typecheck
+```
+
+`npm run build` runs the type check before bundling.
+
 ### Lint
 
 ```bash
@@ -140,7 +153,7 @@ npm run lint
 
 ## Configuration
 
-Edit `src/pads.js` to change default pads. Each pad object has these properties:
+Edit `src/pads.ts` to change default pads. Each pad object has these properties:
 
 | Property | Type | Description |
 |---|---|---|
