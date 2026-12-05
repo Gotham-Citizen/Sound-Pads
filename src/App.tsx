@@ -1,34 +1,42 @@
 import padsData from "./pads"
 import { useState, useEffect, useCallback, useMemo } from "react"
+import type { ChangeEvent } from "react"
 import Pad from "../components/Pad"
 import AddPad from "../components/AddPad"
+import type { CustomPad, NewPadInput, Pad as PadItem } from "./types"
 
 const VOLUME_STEP = 0.05
 const INITIAL_VOLUME = 0.5
 const STORAGE_KEY = "sound-pads-custom"
 
-function loadCustomPads() {
+function isCustomPad(value: unknown): value is CustomPad {
+  if (typeof value !== "object" || value === null) return false
+  const pad = value as Partial<CustomPad>
+  return typeof pad.id === "number" && typeof pad.sound === "string"
+}
+
+function loadCustomPads(): CustomPad[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
-    const parsed = JSON.parse(raw)
+    const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(p => p && typeof p.id === "number" && p.sound)
+    return parsed.filter(isCustomPad)
   } catch {
     return []
   }
 }
 
 export default function App() {
-  const [customPads, setCustomPads] = useState(loadCustomPads)
-  const [padsState, setPadsState] = useState(padsData)
-  const [volume, setVolume] = useState(INITIAL_VOLUME)
-  const [showAddPad, setShowAddPad] = useState(false)
-  const [storageError, setStorageError] = useState("")
+  const [customPads, setCustomPads] = useState<CustomPad[]>(loadCustomPads)
+  const [padsState, setPadsState] = useState<PadItem[]>(padsData)
+  const [volume, setVolume] = useState<number>(INITIAL_VOLUME)
+  const [showAddPad, setShowAddPad] = useState<boolean>(false)
+  const [storageError, setStorageError] = useState<string>("")
 
-  function saveCustomPads(pads) {
+  function saveCustomPads(next: CustomPad[]): boolean {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(pads))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       setStorageError("")
       return true
     } catch {
@@ -37,12 +45,12 @@ export default function App() {
     }
   }
 
-  const pads = useMemo(() => [...padsState, ...customPads], [padsState, customPads])
+  const pads = useMemo<PadItem[]>(() => [...padsState, ...customPads], [padsState, customPads])
 
-  const allKeys = pads.map(p => p.key).filter(Boolean)
+  const allKeys = pads.map(p => p.key).filter((k): k is string => Boolean(k))
   const allColors = pads.map(p => p.color).filter(Boolean)
 
-  const toggle = useCallback((id) => {
+  const toggle = useCallback((id: number) => {
     setCustomPads(prev => {
       const found = prev.some(p => p.id === id)
       if (found) {
@@ -58,16 +66,16 @@ export default function App() {
     ))
   }, [])
 
-  const handleVolumeChange = useCallback((e) => {
+  const handleVolumeChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const val = parseFloat(e.target.value)
     if (!isNaN(val)) {
       setVolume(val)
     }
   }, [])
 
-  const addPad = useCallback(({ label, color, key, soundDataUrl }) => {
+  const addPad = useCallback(({ label, color, key, soundDataUrl }: NewPadInput): boolean => {
     const id = Date.now()
-    const newPad = {
+    const newPad: CustomPad = {
       id,
       color,
       key: key || null,
@@ -85,7 +93,7 @@ export default function App() {
     return success
   }, [])
 
-  const deletePad = useCallback((id) => {
+  const deletePad = useCallback((id: number) => {
     setCustomPads(prev => {
       const next = prev.filter(p => p.id !== id)
       return saveCustomPads(next) ? next : prev
@@ -93,10 +101,11 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.target.tagName === "INPUT" ||
-          e.target.tagName === "TEXTAREA" ||
-          e.target.isContentEditable) {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)) {
         return
       }
 
@@ -121,13 +130,14 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [toggle, pads])
 
-  const reorderPads = useCallback((fromIndex, toIndex) => {
+  const reorderPads = useCallback((fromIndex: number, toIndex: number) => {
     const customStart = fromIndex - padsState.length
     const customEnd = toIndex - padsState.length
     if (customStart < 0 || customEnd < 0) return
     setCustomPads(prev => {
       const next = [...prev]
       const [moved] = next.splice(customStart, 1)
+      if (!moved) return prev
       next.splice(customEnd, 0, moved)
       return saveCustomPads(next) ? next : prev
     })

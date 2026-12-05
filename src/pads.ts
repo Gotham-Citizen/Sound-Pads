@@ -1,6 +1,8 @@
+import type { Pad } from "./types"
+
 const BASE = import.meta.env.BASE_URL
 
-export default [
+const pads: Pad[] = [
     {
         id: 1,
         color: "#F18D8B",
@@ -58,3 +60,5 @@ export default [
         key: "8"
     },   
 ]
+
+export default pads
