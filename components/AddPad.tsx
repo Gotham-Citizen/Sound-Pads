@@ -1,8 +1,10 @@
 import { useState, useMemo, useRef, useEffect } from "react"
+import type { ChangeEvent, FormEvent } from "react"
+import type { NewPadInput } from "../src/types"
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024
 
-function getRandomUnusedColor(existingColors) {
+function getRandomUnusedColor(existingColors: string[]): string {
   const used = new Set(existingColors.map(c => c.toLowerCase()))
   for (let i = 0; i < 20; i++) {
     const r = Math.floor(Math.random() * 256)
@@ -16,14 +18,20 @@ function getRandomUnusedColor(existingColors) {
   return "#CCCCCC"
 }
 
-export default function AddPad({ onAdd, existingKeys, existingColors }) {
-  const [label, setLabel] = useState("")
-  const [color, setColor] = useState(() => getRandomUnusedColor(existingColors))
-  const [key, setKey] = useState("")
-  const [file, setFile] = useState(null)
-  const [keyWarning, setKeyWarning] = useState("")
-  const [fileWarning, setFileWarning] = useState("")
-  const labelInputRef = useRef(null)
+export interface AddPadProps {
+  onAdd: (pad: NewPadInput) => boolean
+  existingKeys: string[]
+  existingColors: string[]
+}
+
+export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadProps) {
+  const [label, setLabel] = useState<string>("")
+  const [color, setColor] = useState<string>(() => getRandomUnusedColor(existingColors))
+  const [key, setKey] = useState<string>("")
+  const [file, setFile] = useState<File | null>(null)
+  const [keyWarning, setKeyWarning] = useState<string>("")
+  const [fileWarning, setFileWarning] = useState<string>("")
+  const labelInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     labelInputRef.current?.focus()
@@ -34,7 +42,7 @@ export default function AddPad({ onAdd, existingKeys, existingColors }) {
   const colorIsDuplicate = normalizedExistingColors.includes(color.toLowerCase())
   const colorWarning = colorIsDuplicate ? "This color is already used" : ""
 
-  const handleKeyChange = (e) => {
+  const handleKeyChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.slice(-1)
     setKey(val)
     if (val && existingKeys.some(k => k === val)) {
@@ -44,12 +52,12 @@ export default function AddPad({ onAdd, existingKeys, existingColors }) {
     }
   }
 
-  const handleColorChange = (e) => {
+  const handleColorChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value
     setColor(val)
   }
 
-  const handleFileChange = (e) => {
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] || null
     setFile(f)
     if (f && f.size > MAX_FILE_SIZE) {
@@ -59,15 +67,16 @@ export default function AddPad({ onAdd, existingKeys, existingColors }) {
     }
   }
 
-  const canSubmit = label.trim() && file && !keyWarning && !colorWarning && !fileWarning
+  const canSubmit = Boolean(label.trim() && file && !keyWarning && !colorWarning && !fileWarning)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!canSubmit) return
+    if (!canSubmit || !file) return
 
+    const form = e.currentTarget
     const reader = new FileReader()
     reader.onloadend = () => {
-      if (reader.error) {
+      if (reader.error || typeof reader.result !== "string") {
         setFileWarning("Failed to read file")
         return
       }
@@ -84,7 +93,7 @@ export default function AddPad({ onAdd, existingKeys, existingColors }) {
         setFile(null)
         setKeyWarning("")
         setFileWarning("")
-        e.target.reset()
+        form.reset()
       }
     }
     reader.readAsDataURL(file)

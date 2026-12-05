@@ -1,13 +1,28 @@
 import { useRef, useEffect, useCallback } from "react"
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react"
 
-let dragSourceIndex = null
+let dragSourceIndex: number | null = null
 let dragStartX = 0
 let dragStartY = 0
 let isDragging = false
 const DRAG_THRESHOLD = 5
 
-export default function Pad({id, color, on, toggle, sound, volume, isCustom, label, onDelete, index, onReorder}) {
-  const audioRef = useRef(null)
+export interface PadProps {
+  id: number
+  color: string
+  on: boolean
+  toggle: (id: number) => void
+  sound: string
+  volume: number
+  isCustom: boolean
+  label: string
+  onDelete: (id: number) => void
+  index: number
+  onReorder: (fromIndex: number, toIndex: number) => void
+}
+
+export default function Pad({id, color, on, toggle, sound, volume, isCustom, label, onDelete, index, onReorder}: PadProps) {
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   const playSound = useCallback(() => {
     if (audioRef.current) {
@@ -44,7 +59,7 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     toggle(id)
   }
 
-  const handleDelete = (e) => {
+  const handleDelete = (e: ReactMouseEvent<HTMLSpanElement>) => {
     e.stopPropagation()
     if (on) {
       toggle(id)
@@ -52,7 +67,7 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     onDelete(id)
   }
 
-  const handlePointerDown = (e) => {
+  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (!isCustom || e.button !== 0) return
     dragSourceIndex = index
     dragStartX = e.clientX
@@ -61,8 +76,8 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 
-  const handlePointerMove = (e) => {
-    if (dragSourceIndex !== index) return
+  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragSourceIndex === null || dragSourceIndex !== index) return
     const dx = e.clientX - dragStartX
     const dy = e.clientY - dragStartY
     if (!isDragging && (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD)) {
@@ -75,15 +90,19 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     e.currentTarget.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`
     e.currentTarget.style.zIndex = "1000"
     const element = document.elementFromPoint(e.clientX, e.clientY)
-    const button = element?.closest?.("button[data-index]")
+    const button = element?.closest<HTMLButtonElement>("button[data-index]")
     document.querySelectorAll("button.drag-over").forEach(el => el.classList.remove("drag-over"))
-    if (button && parseInt(button.dataset.index) !== dragSourceIndex) {
-      button.classList.add("drag-over")
+    if (button) {
+      const targetIndex = Number(button.dataset.index)
+      if (!Number.isNaN(targetIndex) && targetIndex !== dragSourceIndex) {
+        button.classList.add("drag-over")
+      }
     }
   }
 
-  const handlePointerUp = (e) => {
-    if (dragSourceIndex !== index) return
+  const handlePointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const sourceIndex = dragSourceIndex
+    if (sourceIndex === null || sourceIndex !== index) return
     document.querySelectorAll("button.dragging, button.drag-over").forEach(el => el.classList.remove("dragging", "drag-over"))
     e.currentTarget.style.transform = ""
     e.currentTarget.style.zIndex = ""
@@ -91,23 +110,27 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
 
     if (isDragging) {
       const element = document.elementFromPoint(e.clientX, e.clientY)
-      const button = element?.closest?.("button[data-index]")
+      const button = element?.closest<HTMLButtonElement>("button[data-index]")
       if (button) {
-        const toIndex = parseInt(button.dataset.index)
-        if (!isNaN(toIndex) && toIndex !== dragSourceIndex) {
-          onReorder(dragSourceIndex, toIndex)
+        const toIndex = Number(button.dataset.index)
+        if (!Number.isNaN(toIndex) && toIndex !== sourceIndex) {
+          onReorder(sourceIndex, toIndex)
         }
       }
     }
 
-    try { e.currentTarget.releasePointerCapture(e.pointerId) } catch {}
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      // Capture may already have been released by the browser.
+    }
 
     dragSourceIndex = null
     setTimeout(() => { isDragging = false }, 0)
   }
 
-  const handlePointerCancel = (e) => {
-    if (dragSourceIndex !== index) return
+  const handlePointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragSourceIndex === null || dragSourceIndex !== index) return
     document.querySelectorAll("button.dragging, button.drag-over").forEach(el => el.classList.remove("dragging", "drag-over"))
     e.currentTarget.style.transform = ""
     e.currentTarget.style.zIndex = ""
@@ -116,7 +139,7 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     isDragging = false
   }
 
-  const styles = {
+  const styles: CSSProperties = {
     backgroundColor: color,
     touchAction: isCustom ? "none" : undefined,
     cursor: isCustom ? "grab" : undefined
