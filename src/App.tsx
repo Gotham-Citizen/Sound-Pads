@@ -2,7 +2,7 @@ import padsData from "./pads"
 import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import type { ChangeEvent } from "react"
 import Pad from "../components/Pad"
-import AddPad from "../components/AddPad"
+import AddPad, { MAX_DESCRIPTION_LENGTH } from "../components/AddPad"
 import type { CustomPad, NewPadInput, Pad as PadItem } from "./types"
 
 const VOLUME_STEP = 0.05
@@ -15,7 +15,9 @@ const MAX_KEY_LENGTH = 1
 const MAX_STORED_FILE_SIZE = 4 * 1024 * 1024
 const MAX_SOUND_LENGTH = Math.ceil(MAX_STORED_FILE_SIZE * 4 / 3) + 1024
 const COLOR_RE = /^#[0-9a-fA-F]{3,8}$/
-const CUSTOM_PAD_KEYS = new Set(["id", "color", "key", "label", "sound", "on", "isCustom"])
+// Allowed formats from the Add Pad file input: MP3, WAV, OGG, FLAC, AAC, M4A, WebM.
+const SOUND_DATA_RE = /^data:audio\/(mpeg|mp3|wav|ogg|flac|aac|mp4|webm);base64,/
+const CUSTOM_PAD_KEYS = new Set(["id", "color", "key", "label", "description", "sound", "on", "isCustom"])
 
 function isCustomPad(value: unknown): value is CustomPad {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false
@@ -26,9 +28,11 @@ function isCustomPad(value: unknown): value is CustomPad {
   if (typeof pad.on !== "boolean") return false
   if (pad.isCustom !== true) return false
   if (typeof pad.label !== "string" || pad.label.length > MAX_LABEL_LENGTH) return false
+  // Older saved pads have no description; accept them without one.
+  if (pad.description !== undefined && (typeof pad.description !== "string" || pad.description.length > MAX_DESCRIPTION_LENGTH)) return false
   if (pad.key !== null && (typeof pad.key !== "string" || pad.key.length > MAX_KEY_LENGTH)) return false
   if (typeof pad.sound !== "string" || pad.sound.length > MAX_SOUND_LENGTH) return false
-  if (!pad.sound.startsWith("data:audio/")) return false
+  if (!SOUND_DATA_RE.test(pad.sound)) return false
   return true
 }
 
@@ -50,6 +54,7 @@ export default function App() {
   const [volume, setVolume] = useState<number>(INITIAL_VOLUME)
   const [showAddPad, setShowAddPad] = useState<boolean>(false)
   const [storageError, setStorageError] = useState<string>("")
+  const [reorderMessage, setReorderMessage] = useState<string>("")
   const addPadToggleRef = useRef<HTMLButtonElement>(null)
 
   function saveCustomPads(next: CustomPad[]): boolean {
@@ -69,20 +74,17 @@ export default function App() {
   const allColors = pads.map(p => p.color).filter(Boolean)
 
   const toggle = useCallback((id: number) => {
-    setCustomPads(prev => {
-      const found = prev.some(p => p.id === id)
-      if (found) {
-        const next = prev.map(pad =>
-          pad.id === id ? { ...pad, on: !pad.on } : pad
-        )
-        return saveCustomPads(next) ? next : prev
-      }
-      return prev
-    })
+    if (customPads.some(p => p.id === id)) {
+      const next = customPads.map(pad =>
+        pad.id === id ? { ...pad, on: !pad.on } : pad
+      )
+      if (saveCustomPads(next)) setCustomPads(next)
+      return
+    }
     setPadsState(prev => prev.map(pad =>
       pad.id === id ? { ...pad, on: !pad.on } : pad
     ))
-  }, [])
+  }, [customPads])
 
   const handleVolumeChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const val = parseFloat(e.target.value)
@@ -91,7 +93,7 @@ export default function App() {
     }
   }, [])
 
-  const addPad = useCallback(({ label, color, key, soundDataUrl }: NewPadInput): boolean => {
+  const addPad = useCallback(({ label, description, color, key, soundDataUrl }: NewPadInput): boolean => {
     // The random part keeps ids unique when two pads are added in one millisecond.
     const id = Date.now() + Math.random()
     const newPad: CustomPad = {
@@ -99,25 +101,21 @@ export default function App() {
       color,
       key: key || null,
       label,
+      description,
       sound: soundDataUrl,
       on: false,
       isCustom: true
     }
-    let success = false
-    setCustomPads(prev => {
-      const next = [...prev, newPad]
-      success = saveCustomPads(next)
-      return success ? next : prev
-    })
-    return success
-  }, [])
+    const next = [...customPads, newPad]
+    if (!saveCustomPads(next)) return false
+    setCustomPads(next)
+    return true
+  }, [customPads])
 
   const deletePad = useCallback((id: number) => {
-    setCustomPads(prev => {
-      const next = prev.filter(p => p.id !== id)
-      return saveCustomPads(next) ? next : prev
-    })
-  }, [])
+    const next = customPads.filter(p => p.id !== id)
+    if (saveCustomPads(next)) setCustomPads(next)
+  }, [customPads])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -153,14 +151,15 @@ export default function App() {
     const customStart = fromIndex - padsState.length
     const customEnd = toIndex - padsState.length
     if (customStart < 0 || customEnd < 0) return
-    setCustomPads(prev => {
-      const next = [...prev]
-      const [moved] = next.splice(customStart, 1)
-      if (!moved) return prev
-      next.splice(customEnd, 0, moved)
-      return saveCustomPads(next) ? next : prev
-    })
-  }, [padsState.length])
+    const next = [...customPads]
+    const [moved] = next.splice(customStart, 1)
+    if (!moved) return
+    next.splice(customEnd, 0, moved)
+    if (saveCustomPads(next)) {
+      setCustomPads(next)
+      setReorderMessage(`Moved ${moved.label || "pad"} to position ${customEnd + 1} of ${next.length}`)
+    }
+  }, [customPads, padsState.length])
 
   const buttonElements = pads.map((pad, i) =>
     <Pad
@@ -173,6 +172,7 @@ export default function App() {
       volume={volume}
       isCustom={pad.isCustom || false}
       label={pad.label || ""}
+      description={pad.description || ""}
       onDelete={deletePad}
       index={i}
       onReorder={reorderPads}
@@ -225,6 +225,7 @@ export default function App() {
           {showAddPad && <AddPad onAdd={addPad} existingKeys={allKeys} existingColors={allColors} />}
         </div>
         {storageError && <p className="key-warning storage-error" role="alert">{storageError}</p>}
+        <p className="sr-only" role="status">{reorderMessage}</p>
       </main>
     </>
   )
