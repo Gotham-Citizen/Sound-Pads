@@ -26,7 +26,7 @@ describe('AddPad', () => {
     expect(screen.getByPlaceholderText('Sound name')).toHaveFocus()
   })
 
-  it('disables submit until name and file are given', () => {
+  it('disables submit until name, description and file are given', () => {
     renderAddPad()
     const button = screen.getByRole('button', { name: 'Add Pad' })
     expect(button).toBeDisabled()
@@ -35,6 +35,9 @@ describe('AddPad', () => {
     expect(button).toBeDisabled()
 
     selectFile(new File(['x'], 'boom.mp3', { type: 'audio/mpeg' }))
+    expect(button).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText('Description:'), { target: { value: 'A loud boom' } })
     expect(button).toBeEnabled()
   })
 
@@ -43,6 +46,19 @@ describe('AddPad', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. q'), { target: { value: '1' } })
     expect(screen.getByText('This key is already assigned')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add Pad' })).toBeDisabled()
+  })
+
+  it('warns on a duplicate key that differs only by case and stays disabled', () => {
+    renderAddPad({ existingKeys: ['q'] })
+    fireEvent.change(screen.getByPlaceholderText('Sound name'), { target: { value: 'Boom' } })
+    fireEvent.change(screen.getByLabelText('Description:'), { target: { value: 'A loud boom' } })
+    selectFile(new File(['x'], 'boom.mp3', { type: 'audio/mpeg' }))
+    const button = screen.getByRole('button', { name: 'Add Pad' })
+    expect(button).toBeEnabled()
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. q'), { target: { value: 'Q' } })
+    expect(screen.getByText('This key is already assigned')).toBeInTheDocument()
+    expect(button).toBeDisabled()
   })
 
   it('keeps only the last typed character', () => {
@@ -78,6 +94,7 @@ describe('AddPad', () => {
   it('submits a new pad with the file data URL', async () => {
     const { onAdd } = renderAddPad()
     fireEvent.change(screen.getByPlaceholderText('Sound name'), { target: { value: '  Boom  ' } })
+    fireEvent.change(screen.getByLabelText('Description:'), { target: { value: '  A loud boom  ' } })
     fireEvent.change(screen.getByPlaceholderText('e.g. q'), { target: { value: 'q' } })
     selectFile(new File(['hello'], 'boom.mp3', { type: 'audio/mpeg' }))
 
@@ -88,6 +105,7 @@ describe('AddPad', () => {
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1))
     const arg = onAdd.mock.calls[0][0]
     expect(arg.label).toBe('Boom')
+    expect(arg.description).toBe('A loud boom')
     expect(arg.key).toBe('q')
     expect(arg.soundDataUrl).toMatch(/^data:/)
   })

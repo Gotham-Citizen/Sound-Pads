@@ -5,6 +5,7 @@ import type { NewPadInput } from "../src/types"
 // 3 MB fits in browser localStorage after base64 growth (~4.2 million chars).
 export const MAX_FILE_MB = 3
 export const MAX_FILE_SIZE = MAX_FILE_MB * 1024 * 1024
+export const MAX_DESCRIPTION_LENGTH = 200
 
 function getRandomUnusedColor(existingColors: string[]): string {
   const used = new Set(existingColors.map(c => c.toLowerCase()))
@@ -28,6 +29,7 @@ export interface AddPadProps {
 
 export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadProps) {
   const [label, setLabel] = useState<string>("")
+  const [description, setDescription] = useState<string>("")
   const [color, setColor] = useState<string>(() => getRandomUnusedColor(existingColors))
   const [key, setKey] = useState<string>("")
   const [file, setFile] = useState<File | null>(null)
@@ -47,7 +49,7 @@ export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadPr
   const handleKeyChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.slice(-1)
     setKey(val)
-    if (val && existingKeys.some(k => k === val)) {
+    if (val && existingKeys.some(k => k.toLowerCase() === val.toLowerCase())) {
       setKeyWarning("This key is already assigned")
     } else {
       setKeyWarning("")
@@ -69,7 +71,7 @@ export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadPr
     }
   }
 
-  const canSubmit = Boolean(label.trim() && file && !keyWarning && !colorWarning && !fileWarning)
+  const canSubmit = Boolean(label.trim() && description.trim() && file && !keyWarning && !colorWarning && !fileWarning)
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -84,12 +86,14 @@ export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadPr
       }
       const ok = onAdd({
         label: label.trim(),
+        description: description.trim(),
         color,
         key: key || null,
         soundDataUrl: reader.result
       })
       if (ok) {
         setLabel("")
+        setDescription("")
         setColor(getRandomUnusedColor(existingColors))
         setKey("")
         setFile(null)
@@ -113,6 +117,18 @@ export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadPr
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="Sound name"
+          required
+        />
+      </div>
+      <div className="form-row">
+        <label htmlFor="add-pad-description">Description:</label>
+        <input
+          id="add-pad-description"
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="What does the sound contain?"
+          maxLength={MAX_DESCRIPTION_LENGTH}
           required
         />
       </div>
