@@ -1,11 +1,18 @@
 import { useRef, useEffect, useCallback } from "react"
-import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react"
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react"
+import { padColorClass, setDragOffset, clearDragOffset } from "../src/padStyles"
 
 let dragSourceIndex: number | null = null
 let dragStartX = 0
 let dragStartY = 0
 let isDragging = false
 const DRAG_THRESHOLD = 5
+
+// `includeSource` also clears the pad being dragged; pointer-move keeps it.
+function clearDragClasses(includeSource = true): void {
+  const selector = includeSource ? "button.dragging, button.drag-over" : "button.drag-over"
+  document.querySelectorAll(selector).forEach(el => el.classList.remove("dragging", "drag-over"))
+}
 
 export interface PadProps {
   id: number
@@ -25,10 +32,12 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
   const audioRef = useRef<HTMLAudioElement>(null)
 
   const playSound = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0
-      audioRef.current.play().catch(err => console.error("Playback error:", err))
-    }
+    const audio = audioRef.current
+    if (!audio) return
+    // preload="none" keeps sound files off the page load; fetch on first play.
+    if (audio.readyState === 0) audio.load()
+    audio.currentTime = 0
+    audio.play().catch(err => console.error("Playback error:", err))
   }, [])
 
   const stopSound = useCallback(() => {
@@ -59,7 +68,18 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     toggle(id)
   }
 
-  const handleDelete = (e: ReactMouseEvent<HTMLSpanElement>) => {
+  const handlePadKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (!isCustom || !e.ctrlKey || e.altKey || e.metaKey) return
+    if (e.key === "ArrowLeft") {
+      e.preventDefault()
+      onReorder(index, index - 1)
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault()
+      onReorder(index, index + 1)
+    }
+  }
+
+  const handleDelete = (e: ReactMouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     if (on) {
       toggle(id)
@@ -82,16 +102,14 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     const dy = e.clientY - dragStartY
     if (!isDragging && (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD)) {
       isDragging = true
-      e.currentTarget.style.pointerEvents = "none"
       e.currentTarget.classList.add("dragging")
     }
     if (!isDragging) return
     e.preventDefault()
-    e.currentTarget.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`
-    e.currentTarget.style.zIndex = "1000"
+    setDragOffset(dx, dy)
     const element = document.elementFromPoint(e.clientX, e.clientY)
     const button = element?.closest<HTMLButtonElement>("button[data-index]")
-    document.querySelectorAll("button.drag-over").forEach(el => el.classList.remove("drag-over"))
+    clearDragClasses(false)
     if (button) {
       const targetIndex = Number(button.dataset.index)
       if (!Number.isNaN(targetIndex) && targetIndex !== dragSourceIndex) {
@@ -103,10 +121,8 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
   const handlePointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const sourceIndex = dragSourceIndex
     if (sourceIndex === null || sourceIndex !== index) return
-    document.querySelectorAll("button.dragging, button.drag-over").forEach(el => el.classList.remove("dragging", "drag-over"))
-    e.currentTarget.style.transform = ""
-    e.currentTarget.style.zIndex = ""
-    e.currentTarget.style.pointerEvents = ""
+    clearDragClasses()
+    clearDragOffset()
 
     if (isDragging) {
       const element = document.elementFromPoint(e.clientX, e.clientY)
@@ -129,41 +145,54 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
     setTimeout(() => { isDragging = false }, 0)
   }
 
-  const handlePointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const handlePointerCancel = () => {
     if (dragSourceIndex === null || dragSourceIndex !== index) return
-    document.querySelectorAll("button.dragging, button.drag-over").forEach(el => el.classList.remove("dragging", "drag-over"))
-    e.currentTarget.style.transform = ""
-    e.currentTarget.style.zIndex = ""
-    e.currentTarget.style.pointerEvents = ""
+    clearDragClasses()
+    clearDragOffset()
     dragSourceIndex = null
     isDragging = false
   }
 
-  const styles: CSSProperties = {
-    backgroundColor: color,
-    touchAction: isCustom ? "none" : undefined,
-    cursor: isCustom ? "grab" : undefined
-  }
+  const accessibleName = label || `Pad ${id}`
+  const className = [
+    "pad-btn",
+    isCustom ? "pad-btn--custom" : "",
+    padColorClass(color),
+    on ? "on" : ""
+  ].filter(Boolean).join(" ")
 
   return (
     <>
-      <audio ref={audioRef} src={sound} preload="auto" />
-      <button
-        key={id}
-        className={on ? "on" : ""}
-        style={styles}
-        onClick={handlePadClick}
-        data-key={id}
-        data-index={index}
-        title={label || ""}
-        onPointerDown={isCustom ? handlePointerDown : undefined}
-        onPointerMove={isCustom ? handlePointerMove : undefined}
-        onPointerUp={isCustom ? handlePointerUp : undefined}
-        onPointerCancel={isCustom ? handlePointerCancel : undefined}
-      >
-        {label && <span className="pad-label" draggable={false}>{label}</span>}
-        {isCustom && <span className="delete-btn" onClick={handleDelete} onPointerDown={e => e.stopPropagation()} title="Delete pad" draggable={false}>&times;</span>}
-      </button>
+      <audio ref={audioRef} src={sound} preload="none" />
+      <div className="pad-wrapper">
+        <button
+          type="button"
+          className={className}
+          onClick={handlePadClick}
+          onKeyDown={isCustom ? handlePadKeyDown : undefined}
+          data-key={id}
+          data-index={index}
+          title={label || ""}
+          aria-label={accessibleName}
+          aria-pressed={on}
+          onPointerDown={isCustom ? handlePointerDown : undefined}
+          onPointerMove={isCustom ? handlePointerMove : undefined}
+          onPointerUp={isCustom ? handlePointerUp : undefined}
+          onPointerCancel={isCustom ? handlePointerCancel : undefined}
+        >
+          {label && <span className="pad-label" draggable={false}>{label}</span>}
+        </button>
+        {isCustom && (
+          <button
+            type="button"
+            className="delete-btn"
+            onClick={handleDelete}
+            title="Delete pad"
+            aria-label={label ? `Delete ${label}` : "Delete pad"}
+            draggable={false}
+          >&times;</button>
+        )}
+      </div>
     </>
   )
 }

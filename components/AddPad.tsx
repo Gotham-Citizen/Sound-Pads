@@ -2,7 +2,9 @@ import { useState, useMemo, useRef, useEffect } from "react"
 import type { ChangeEvent, FormEvent } from "react"
 import type { NewPadInput } from "../src/types"
 
-const MAX_FILE_SIZE = 4 * 1024 * 1024
+// 3 MB fits in browser localStorage after base64 growth (~4.2 million chars).
+export const MAX_FILE_MB = 3
+export const MAX_FILE_SIZE = MAX_FILE_MB * 1024 * 1024
 
 function getRandomUnusedColor(existingColors: string[]): string {
   const used = new Set(existingColors.map(c => c.toLowerCase()))
@@ -61,7 +63,7 @@ export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadPr
     const f = e.target.files?.[0] || null
     setFile(f)
     if (f && f.size > MAX_FILE_SIZE) {
-      setFileWarning("File exceeds 4MB limit")
+      setFileWarning(`File exceeds ${MAX_FILE_MB}MB limit`)
     } else {
       setFileWarning("")
     }
@@ -100,11 +102,12 @@ export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadPr
   }
 
   return (
-    <form className="add-pad-form" onSubmit={handleSubmit}>
-      <h3>Add Sound Pad</h3>
+    <form id="add-pad-form" className="add-pad-form" onSubmit={handleSubmit}>
+      <h2>Add Sound Pad</h2>
       <div className="form-row">
-        <label>Name:</label>
+        <label htmlFor="add-pad-name">Name:</label>
         <input
+          id="add-pad-name"
           type="text"
           ref={labelInputRef}
           value={label}
@@ -114,37 +117,46 @@ export default function AddPad({ onAdd, existingKeys, existingColors }: AddPadPr
         />
       </div>
       <div className="form-row">
-        <label>Color:</label>
+        <label htmlFor="add-pad-color">Color:</label>
         <input
+          id="add-pad-color"
           type="color"
           value={color}
           onChange={handleColorChange}
           className={colorWarning ? "key-input-warn" : ""}
+          aria-invalid={Boolean(colorWarning)}
+          aria-describedby={colorWarning ? "add-pad-color-warning" : undefined}
         />
-        {colorWarning && <span className="key-warning">{colorWarning}</span>}
+        {colorWarning && <span id="add-pad-color-warning" className="key-warning" role="alert">{colorWarning}</span>}
       </div>
       <div className="form-row">
-        <label>Key:</label>
+        <label htmlFor="add-pad-key">Key:</label>
         <input
+          id="add-pad-key"
           type="text"
           value={key}
           onChange={handleKeyChange}
           placeholder="e.g. q"
           maxLength={1}
           className={keyWarning ? "key-input-warn" : ""}
+          aria-invalid={Boolean(keyWarning)}
+          aria-describedby={keyWarning ? "add-pad-key-warning" : undefined}
         />
-        {keyWarning && <span className="key-warning">{keyWarning}</span>}
+        {keyWarning && <span id="add-pad-key-warning" className="key-warning" role="alert">{keyWarning}</span>}
       </div>
       <div className="form-row">
-        <label>Sound:</label>
+        <label htmlFor="add-pad-file">Sound:</label>
         <input
+          id="add-pad-file"
           type="file"
           accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,.webm,audio/mpeg,audio/wav,audio/ogg,audio/flac,audio/aac,audio/mp4,audio/webm"
           onChange={handleFileChange}
           className={fileWarning ? "key-input-warn" : ""}
+          aria-invalid={Boolean(fileWarning)}
+          aria-describedby={fileWarning ? "add-pad-file-warning" : undefined}
           required
         />
-        {fileWarning && <span className="key-warning">{fileWarning}</span>}
+        {fileWarning && <span id="add-pad-file-warning" className="key-warning" role="alert">{fileWarning}</span>}
       </div>
       <button type="submit" className="add-btn" disabled={!canSubmit}>Add Pad</button>
     </form>

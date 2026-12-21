@@ -1,9 +1,51 @@
+:root {
+    /* Spacing scale (8pt system, 4px half-step) */
+    --space-0: 0px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-20: 80px;
+    --space-24: 96px;
+
+    /* Breakpoints (reference only; media queries use the same values) */
+    --breakpoint-sm: 640px;
+    --breakpoint-md: 768px;
+    --breakpoint-lg: 1024px;
+    --breakpoint-xl: 1280px;
+    --breakpoint-2xl: 1536px;
+
+    /* Z-index scale */
+    --z-base: 0;
+    --z-dropdown: 100;
+    --z-sticky: 200;
+    --z-overlay: 300;
+    --z-modal: 400;
+    --z-toast: 500;
+    --z-tooltip: 600;
+
+    /* Radius scale */
+    --radius-xs: 2px;
+    --radius-sm: 4px;
+    --radius-md: 5px;
+    --radius-lg: 8px;
+    --radius-full: 50%;
+}
+
 * {
     box-sizing: border-box;
 }
 
 body {
+    margin: 0;
     background-color: #1C1917;
+    line-height: 24px;
 }
 
 main {
@@ -12,41 +54,118 @@ main {
     justify-content: center;
     align-items: center;
     min-height: 70vh;
+    padding-inline: var(--space-4);
+    padding-block: var(--space-4);
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid #63DEED;
+    outline-offset: 2px;
+}
+
+/* The skip link focuses the grid div, so show a ring for any focus on it. */
+#pads:focus {
+    outline: 2px solid #63DEED;
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.skip-link {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: var(--z-toast);
+    padding: var(--space-1) var(--space-3);
+    background: #1C1917;
+    color: white;
+    font-size: 14px;
+    line-height: 20px;
+    border: 1px solid #63DEED;
+    border-radius: var(--radius-sm);
+    transform: translateY(-200%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+.app-title {
+    color: white;
+    font-size: 24px;
+    line-height: 32px;
+    margin: 0 0 var(--space-4);
 }
 
 .volume-container {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
     color: white;
     font-size: 16px;
+    line-height: 24px;
+    max-width: 100%;
 }
 
 .volume-container input[type="range"] {
-    width: 150px;
+    width: 120px;
     cursor: pointer;
 }
 
 .pad-container {
     display: grid;
-    grid-template-columns: repeat(8, 100px);
-    grid-auto-rows: minmax(100px, auto); 
-    gap: 10px;
-    margin-bottom: 30px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-8);
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
 }
 
-.pad-container button:not(.add-btn):not(.add-pad-toggle-btn) {
+.pad-wrapper {
+    position: relative;
     aspect-ratio: 1;
+}
+
+.pad-wrapper .pad-btn {
+    width: 100%;
+    height: 100%;
 }
 
 button {
     border: 3px solid white;
-    border-radius: 5px;
+    border-radius: var(--radius-md);
     cursor: pointer;
-    opacity: 0.1;
     font-size: 20px;
+    line-height: 28px;
     position: relative;
+}
+
+.pad-btn {
+    background-color: var(--pad-color, #888888);
+    isolation: isolate;
+}
+
+.pad-btn--custom {
+    cursor: grab;
+    touch-action: none;
+}
+
+.pad-btn.dragging {
+    pointer-events: none;
+    transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) scale(1.1);
+    z-index: var(--z-sticky);
+}
+
+.pad-btn:not(.on)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(28, 25, 23, 0.45);
+    border-radius: var(--radius-xs);
+    pointer-events: none;
 }
 
 button.dragging {
@@ -60,68 +179,95 @@ button.drag-over {
     transform: scale(1.05);
 }
 
-button.on {
-    opacity: 1;
+/* The delete X sits outside the moving button, so hide it while its pad drags. */
+.pad-wrapper:has(.pad-btn.dragging) .delete-btn {
+    display: none;
 }
 
 .pad-label {
     position: absolute;
-    bottom: 4px;
-    left: 4px;
-    right: 4px;
-    font-size: 9px;
-    color: rgba(0, 0, 0, 0.6);
+    bottom: var(--space-1);
+    left: var(--space-1);
+    right: var(--space-1);
+    z-index: var(--z-base);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    padding: 0 var(--space-1);
+    background: transparent;
+    color: var(--pad-fg, #ffffff);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+.pad-btn:not(.on) .pad-label {
+    color: var(--pad-fg-off, var(--pad-fg, #ffffff));
+}
+
 .delete-btn {
     position: absolute;
-    top: 2px;
-    right: 4px;
+    top: var(--space-1);
+    right: 0;
+    z-index: var(--z-dropdown);
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    width: 44px;
+    height: 44px;
+    padding: 0 var(--space-1) 0 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
     font-size: 32px;
     line-height: 1;
     color: rgb(255, 255, 255);
+    text-shadow: 1px 0 0 #1C1917, -1px 0 0 #1C1917, 0 1px 0 #1C1917, 0 -1px 0 #1C1917, 0 0 2px #1C1917;
     opacity: 0;
     transition: opacity 0.15s;
 }
 
-.delete-btn:hover {
-    color: rgba(255, 255, 255, 0.9);
+.delete-btn:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 0;
+    box-shadow: 0 0 0 2px #1C1917;
 }
 
-button:hover .delete-btn {
+.pad-wrapper:hover .delete-btn,
+.pad-wrapper:has(:focus-visible) .delete-btn {
     opacity: 1;
 }
 
 .add-pad-form {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    width: 340px;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 340px;
     grid-column: 1 / -1;
     justify-self: center;
 }
 
-.add-pad-form h3 {
+.add-pad-form h2 {
     color: white;
-    margin: 0 0 4px;
+    margin: 0 0 var(--space-1);
     font-size: 16px;
+    line-height: 24px;
 }
 
 .form-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .form-row label {
     color: white;
     font-size: 14px;
+    line-height: 20px;
     min-width: 80px;
     text-align: right;
 }
@@ -129,22 +275,44 @@ button:hover .delete-btn {
 .form-row input[type="text"],
 .form-row input[type="file"] {
     flex: 1;
+    min-width: 0;
     font-size: 13px;
+    line-height: 20px;
 }
 
 .form-row input[type="text"] {
-    padding: 4px 6px;
+    padding: var(--space-1) var(--space-2);
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: white;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
+}
+
+.form-row input[type="text"]::placeholder {
+    color: rgba(255, 255, 255, 0.65);
+    opacity: 1;
 }
 
 .form-row input[type="color"] {
-    width: 32px;
-    height: 26px;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
     border: none;
     cursor: pointer;
+}
+
+/* The input has no border, so mark a duplicate colour with an edge shadow.
+   A shadow keeps the teal focus ring visible on the same input. */
+.form-row input[type="color"].key-input-warn {
+    outline: none;
+    box-shadow: 0 0 0 2px #ff6b6b;
+    border-radius: var(--radius-sm);
+}
+
+/* The colour warning shares a narrow row, so it wraps instead of pushing. */
+.key-warning#add-pad-color-warning {
+    white-space: normal;
+    min-width: 0;
 }
 
 .form-row input[type="file"] {
@@ -157,44 +325,53 @@ button:hover .delete-btn {
 
 .key-warning {
     font-size: 11px;
+    line-height: 16px;
     color: #ff6b6b;
-    margin-left: 4px;
+    margin-left: var(--space-1);
     white-space: nowrap;
 }
 
+.storage-error {
+    text-align: center;
+    margin-top: var(--space-2);
+}
+
 .add-btn {
-    height: auto !important;
     width: 100%;
-    opacity: 1 !important;
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: white;
     background: rgba(255, 255, 255, 0.1);
     font-size: 14px;
-    padding: 8px 0;
-    border-radius: 5px;
+    line-height: 20px;
+    padding: var(--space-2) 0;
+    border-radius: var(--radius-md);
     cursor: pointer;
-    margin-top: 4px;
+    margin-top: var(--space-1);
 }
 
 .add-btn:hover {
     background: rgba(255, 255, 255, 0.2);
 }
 
+.add-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .add-pad-toggle-btn {
-    height: 40px !important;
-    width: 40px !important;
-    opacity: 1 !important;
-    border-radius: 50%;
+    height: 44px;
+    width: 44px;
+    border-radius: var(--radius-full);
     border: 2px solid rgba(255, 255, 255, 0.3);
     background: rgba(255, 255, 255, 0.15);
     color: white;
     font-size: 22px;
+    line-height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     padding: 0;
-    line-height: 1;
     align-self: center;
     justify-self: center;
 }
@@ -209,24 +386,42 @@ button:hover .delete-btn {
     }
 }
 
-@media (max-width: 870px) {
-    .pad-container {
-        grid-template-columns: repeat(4, 1fr);
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+    button.drag-over {
+        transform: none;
     }
 }
 
-@media (max-width: 580px) {
-    .pad-container {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
+/* Mobile-first breakpoints (standard scale) */
 
-@media (max-width: 400px) {
-    .pad-container {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 6px;
+@media (min-width: 640px) {
+    main {
+        padding-inline: var(--space-8);
     }
     .volume-container input[type="range"] {
-        width: 100px;
+        width: 150px;
+    }
+    .pad-container {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 768px) {
+    .pad-container {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-6);
+    }
+}
+
+@media (min-width: 1024px) {
+    main {
+        padding-inline: var(--space-12);
+    }
+    .pad-container {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
     }
 }
