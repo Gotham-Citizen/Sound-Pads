@@ -10,6 +10,7 @@ const pads: Pad[] = [
         color: "#F18D8B",
         on: false,
         sound: `${SOUNDS}/amaterasu.mp3`,
+        description: "An anime voice clip: a character shouts 'Amaterasu'.",
         key: "1"
     },   
     {
@@ -17,6 +18,7 @@ const pads: Pad[] = [
         color: "#F5C280",
         on: false,
         sound: `${SOUNDS}/dexter-meme.mp3`,
+        description: "A tense, dramatic music sting from the Dexter meme.",
         key: "2"
     },   
     {
@@ -24,6 +26,7 @@ const pads: Pad[] = [
         color: "#EEEC79",
         on: false,
         sound: `${SOUNDS}/fahhhhhhhhhhhhhh.mp3`,
+        description: "A loud, distorted scream.",
         key: "3"
     },   
     {
@@ -31,6 +34,7 @@ const pads: Pad[] = [
         color: "#64ED98",
         on: false,
         sound: `${SOUNDS}/jojos-bizarre-adventure-ay-ay-ay-ay-_-sound-effect.mp3`,
+        description: "A rising 'ay ay ay' chant from JoJo's Bizarre Adventure.",
         key: "4"
     },   
     {
@@ -38,6 +42,7 @@ const pads: Pad[] = [
         color: "#63DEED",
         on: false,
         sound: `${SOUNDS}/loading-lost-connection-green-screen-with-sound-effect-2_K8HORkT.mp3`,
+        description: "A short sound effect of a loading screen that loses connection.",
         key: "5"
     },   
     {
@@ -45,6 +50,7 @@ const pads: Pad[] = [
         color: "#877FED",
         on: false,
         sound: `${SOUNDS}/oh-no_7.mp3`,
+        description: "A short clip of a voice saying 'oh no'.",
         key: "6"
     },   
     {
@@ -52,6 +58,7 @@ const pads: Pad[] = [
         color: "#A57FE9",
         on: false,
         sound: `${SOUNDS}/okachan.mp3`,
+        description: "An anime-style voice repeating 'dore dore'.",
         key: "7"
     },   
     {
@@ -59,6 +66,7 @@ const pads: Pad[] = [
         color: "#F289C1",
         on: false,
         sound: `${SOUNDS}/spiderman-meme-song.mp3`,
+        description: "The theme song melody from the classic 1960s Spider-Man cartoon.",
         key: "8"
     },   
 ]
