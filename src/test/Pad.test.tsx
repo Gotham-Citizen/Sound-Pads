@@ -13,6 +13,7 @@ function renderPad(overrides: Partial<PadProps> = {}) {
     volume: 0.5,
     isCustom: false,
     label: '',
+    description: '',
     onDelete: vi.fn(),
     index: 0,
     onReorder: vi.fn(),
@@ -41,6 +42,19 @@ describe('Pad', () => {
   it('shows the label when given', () => {
     renderPad({ label: 'Air horn' })
     expect(screen.getByText('Air horn')).toBeInTheDocument()
+  })
+
+  it('links the description to the pad button for screen readers', () => {
+    renderPad({ label: 'Air horn', description: 'A loud air horn blast' })
+    const padButton = screen.getByRole('button', { name: 'Air horn' })
+    const descId = padButton.getAttribute('aria-describedby')
+    expect(descId).toBeTruthy()
+    expect(document.getElementById(descId!)).toHaveTextContent('A loud air horn blast')
+  })
+
+  it('has no description reference when there is no description', () => {
+    renderPad({ label: 'Air horn' })
+    expect(screen.getByRole('button', { name: 'Air horn' })).not.toHaveAttribute('aria-describedby')
   })
 
   it('applies the color with a class and sets audio volume', () => {

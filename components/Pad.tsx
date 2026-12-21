@@ -23,12 +23,13 @@ export interface PadProps {
   volume: number
   isCustom: boolean
   label: string
+  description: string
   onDelete: (id: number) => void
   index: number
   onReorder: (fromIndex: number, toIndex: number) => void
 }
 
-export default function Pad({id, color, on, toggle, sound, volume, isCustom, label, onDelete, index, onReorder}: PadProps) {
+export default function Pad({id, color, on, toggle, sound, volume, isCustom, label, description, onDelete, index, onReorder}: PadProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
 
   const playSound = useCallback(() => {
@@ -154,6 +155,7 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
   }
 
   const accessibleName = label || `Pad ${id}`
+  const descriptionId = `pad-desc-${id}`
   const className = [
     "pad-btn",
     isCustom ? "pad-btn--custom" : "",
@@ -174,6 +176,7 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
           data-index={index}
           title={label || ""}
           aria-label={accessibleName}
+          aria-describedby={description ? descriptionId : undefined}
           aria-pressed={on}
           onPointerDown={isCustom ? handlePointerDown : undefined}
           onPointerMove={isCustom ? handlePointerMove : undefined}
@@ -182,6 +185,7 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
         >
           {label && <span className="pad-label" draggable={false}>{label}</span>}
         </button>
+        {description && <span id={descriptionId} className="sr-only">{description}</span>}
         {isCustom && (
           <button
             type="button"
@@ -190,7 +194,9 @@ export default function Pad({id, color, on, toggle, sound, volume, isCustom, lab
             title="Delete pad"
             aria-label={label ? `Delete ${label}` : "Delete pad"}
             draggable={false}
-          >&times;</button>
+          >
+            &times;
+          </button>
         )}
       </div>
     </>
