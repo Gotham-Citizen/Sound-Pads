@@ -133,6 +133,19 @@ describe('App', () => {
     expect(screen.queryByTitle('External')).not.toBeInTheDocument()
   })
 
+  it('skips a saved pad with a disallowed audio type and keeps valid pads', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        customPad(91, 'Good'),
+        { ...customPad(92, 'Bad Type'), sound: 'data:audio/svg+xml;base64,AA' },
+      ])
+    )
+    render(<App />)
+    expect(screen.getByTitle('Good')).toBeInTheDocument()
+    expect(screen.queryByTitle('Bad Type')).not.toBeInTheDocument()
+  })
+
   it('skips a saved pad with an over-long label or sound and keeps valid pads', () => {
     // A sound over the length limit also exceeds jsdom's storage quota,
     // so return the stored value directly from getItem.
@@ -197,6 +210,13 @@ describe('App', () => {
       .filter(t => t === 'First' || t === 'Second')
     expect(orderAfterLeft).toEqual(['First', 'Second'])
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).map((p: { label: string }) => p.label)).toEqual(['First', 'Second'])
+  })
+
+  it('announces the new position after a keyboard reorder', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([customPad(91, 'First'), customPad(92, 'Second')]))
+    render(<App />)
+    fireEvent.keyDown(screen.getByTitle('First'), { key: 'ArrowRight', ctrlKey: true })
+    expect(screen.getByRole('status')).toHaveTextContent('Moved First to position 2 of 2')
   })
 
   it('does not move default pads with Ctrl+Arrow keys', () => {
