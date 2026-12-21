@@ -18,18 +18,19 @@ Click the image above or [here](https://gotham-citizen.github.io/Sound-Pads/) to
 
 - **Interactive pads** in a responsive CSS Grid layout (8/4/3/2 columns), each with a unique colour and sound
 - **Click to toggle** — click a pad to play/stop its sound
-- **Keyboard shortcuts** — press assigned keys to toggle pads (when not focused on an input)
+- **Keyboard shortcuts** — press assigned keys to toggle pads (when not focused on an input); letter case does not matter
 - **Visual feedback** — pads glow at full opacity when active, dim when off
 - **Global volume slider** — adjust playback volume (0–100%, default 50%)
 - **Volume keyboard controls** — Arrow keys increment/decrement volume by 5%
-- **Custom pads** — add your own pads via the AddPad form: set a name, colour, keybinding, and upload an audio file (max 3 MB)
+- **Custom pads** — add your own pads via the AddPad form: set a name, a short description, colour, keybinding, and upload an audio file (max 3 MB). The duplicate-key check ignores letter case, the same way shortcuts do
 - **Persistent storage** — custom pads are saved to localStorage automatically
 - **Delete custom pads** — hover (or tap on touch devices) a custom pad to reveal its delete button
 - **Drag reorder** — drag custom pads to reorder them (works on mobile via Pointer Events)
-- **Keyboard reorder** — focus a custom pad and press Ctrl + Arrow Left/Right
-- **Accessible controls** — pads are toggle buttons, form labels are tied to inputs, warnings are announced, and a “Skip to pads” link comes first in the tab order
+- **Keyboard reorder** — focus a custom pad and press Ctrl + Arrow Left/Right; screen readers announce the new position
+- **Accessible controls** — pads are toggle buttons, each pad has a text description that screen readers read after the pad name, form labels are tied to inputs, warnings are announced, a “Skip to pads” link comes first in the tab order, keyboard reorder announces the new position, the Add Pad button has a 44px touch target, the colour input keeps its focus ring while its warning shows, and the delete × has a 28px hit area close to the symbol (above the 24px WCAG 2.5.8 minimum) with its focus ring drawn around the ×
 - **Lazy audio loading** — sound files load on first play, not at page load
-- **Content Security Policy** — the production build adds a CSP meta tag; the dev server does not, so HMR still works
+- **Content Security Policy** — the production build adds a CSP meta tag; the dev server does not, so HMR still works. A meta tag cannot set `frame-ancestors`, so clickjacking protection must come from the host
+- **Input validation** — saved custom pads are checked on load. Unknown fields, invalid colours, over-long values, and sounds that are not a base64 data URL for an allowed audio format are skipped
 
 ## Resource Usage & Browser Compatibility
 
@@ -74,7 +75,7 @@ Default pads are loaded from source code, not localStorage, so zero storage is c
 Sound Pads/
 ├── components/
 │   ├── Pad.tsx              # Individual sound pad component
-│   └── AddPad.tsx           # Custom pad form (name, colour, key, MP3 upload)
+│   └── AddPad.tsx           # Custom pad form (name, colour, key, audio upload)
 ├── src/
 │   ├── App.tsx              # Main app component (state, keyboard handling)
 │   ├── Index.tsx            # React entry point (mounts to #root)
@@ -85,7 +86,7 @@ Sound Pads/
 ├── styles/
 │   └── Index.css            # Global styles (dark theme, grid layout, CSS tokens)
 ├── spacing-layout/
-│   └── tokens.json          # Spacing, grid, breakpoint and z-index tokens
+│   └── tokens.json          # Spacing, grid, breakpoint, z-index and typography tokens
 ├── public/
 │   └── sounds/              # 8 MP3 sound effect files
 │       ├── amaterasu.mp3
@@ -121,11 +122,39 @@ Use these names in new components. Do not use raw pixel values.
 
 | File | Purpose |
 | --- | --- |
-| `spacing-layout/tokens.json` | Source of truth for spacing, grid, breakpoint and z-index names and values |
+| `spacing-layout/tokens.json` | Source of truth for spacing, grid, breakpoint, z-index and typography names and values |
 | `styles/Index.css` | CSS variables in `:root` that match `tokens.json` |
 
 When you change a token, change `tokens.json` and `:root` in `styles/Index.css` together.
 New components must use the token names from `tokens.json` as CSS variables, for example `var(--space-4)` or `var(--z-sticky)`.
+
+### Typography
+
+The type scale is a 1.25 major-third scale with a 16px body base.
+Use `var(--text-h1)`, `var(--leading-tight)` and the other CSS variables from the `typography` block in `tokens.json`.
+
+| Token | CSS variable | Value | Use |
+| --- | --- | --- | --- |
+| `font-sans` | `--font-sans` | `system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif` | All text |
+| `font-mono` | `--font-mono` | `ui-monospace, "Cascadia Mono", Consolas, monospace` | Reserved for code |
+| `text-h1` | `--text-h1` | 25px | Page title (16 × 1.25²) |
+| `text-h2` | `--text-h2` | 20px | Section title (16 × 1.25¹) |
+| `text-pad` | `--text-pad` | 20px | Pad face label |
+| `text-body` | `--text-body` | 16px | Body copy |
+| `text-small` | `--text-small` | 13px | Labels, inputs, warnings (16 ÷ 1.25¹) |
+| `text-overline` | `--text-overline` | 11px | Minimum text size (16 ÷ 1.25² = 10.24px, rounded up) |
+| `text-icon` | `--text-icon` | 32px | Delete × glyph |
+| `leading-tight` | `--leading-tight` | 32px | h1 |
+| `leading-snug` | `--leading-snug` | 28px | h2, pad button |
+| `leading-normal` | `--leading-normal` | 24px | Body |
+| `leading-small` | `--leading-small` | 20px | Small text |
+| `leading-overline` | `--leading-overline` | 16px | Pad label |
+| `weight-regular` | `--weight-regular` | 400 | Body copy |
+| `weight-medium` | `--weight-medium` | 500 | Form labels, add button |
+| `weight-semibold` | `--weight-semibold` | 600 | Headings, pad label |
+| `tracking-normal` | `--tracking-normal` | 0 | Body text |
+| `tracking-tight` | `--tracking-tight` | -0.01em | Headings |
+| `tracking-wide` | `--tracking-wide` | 0.05em | All-caps text only |
 
 ### Spacing
 
@@ -175,13 +204,14 @@ The baseline grid is 4px. Every `line-height` must divide by 4.
 | Text | Font size | Line-height |
 | --- | --- | --- |
 | Body, volume label | 16px | 24px |
-| App title | 24px | 32px |
-| Form heading | 16px | 24px |
-| Form label | 14px | 20px |
+| App title | 25px | 32px |
+| Form heading | 20px | 28px |
+| Form label | 13px | 20px |
 | Form input | 13px | 20px |
-| Pad label, warning | 11px | 16px |
-| Button | 20px | 28px |
-| Add toggle | 22px | 24px |
+| Warning | 13px | 20px |
+| Pad label | 13px | 16px |
+| Pad button | 20px | 28px |
+| Add toggle | 20px | 24px |
 
 ### Responsive patterns
 
@@ -289,10 +319,18 @@ npm run test:e2e  # browser drag test (Playwright)
 | Decrease volume | Arrow Left / Arrow Down |
 | Open AddPad form | Click the **+** / **−** button |
 | Add a custom pad | Fill in the form fields and click **Add Pad** |
-| Delete a custom pad | Hover (or tap on mobile) the pad and click **×** |
+| Delete a custom pad | Hover (or tap on mobile) the pad and click **×** (the hit area is 28px around the ×) |
 | Reorder custom pads | Drag a custom pad to a new position (touch supported) |
 | Reorder a custom pad (keyboard) | Focus the pad, press Ctrl + Arrow Left/Right |
 | Skip to the pads | Press Tab first and follow the **Skip to pads** link |
+
+## Sound descriptions
+
+Every sound pad has a short text description, so each sound clip has a text alternative. Screen readers read the description after the pad name (through `aria-describedby`) when the pad gets focus. This covers WCAG 2.2 success criterion 1.2.1 (Audio-only, Level A) for the sound clips.
+
+- Default pads: set the `description` field in `src/pads.ts`.
+- Custom pads: fill the **Description** field in the Add Pad form. It is required and limited to 200 characters.
+- Saved custom pads without a description still load. They simply have no description.
 
 ## Configuration
 
@@ -304,6 +342,7 @@ Edit `src/pads.ts` to change default pads. Each pad object has these properties:
 | `color` | `string` | Hex colour code |
 | `on` | `boolean` | Initial state |
 | `sound` | `string` | Path to MP3 file in `/public/sounds/` |
+| `description` | `string` | Short text description of the sound, read by screen readers |
 | `key` | `string` | Keyboard key for triggering |
 
 Custom pads added via the AddPad form are stored in `localStorage` under the key `sound-pads-custom` and persist across sessions. Each custom pad includes:
@@ -313,9 +352,11 @@ Custom pads added via the AddPad form are stored in `localStorage` under the key
 | `id` | `number` | Unique identifier (timestamp plus a random fraction) |
 | `color` | `string` | Hex colour code |
 | `label` | `string` | Display name shown on the pad |
+| `description` | `string` | Short text description of the sound, read by screen readers (optional for older pads, max 200 characters) |
 | `key` | `string` | Keyboard key for triggering (optional) |
-| `soundDataUrl` | `string` | Base64-encoded data URL of the uploaded audio file |
+| `sound` | `string` | Base64-encoded data URL of the uploaded audio file |
 | `on` | `boolean` | Initial state (always `false`) |
 | `isCustom` | `boolean` | Always `true` |
 
-The app loads up to 8 default pads plus any saved custom pads. The grid wraps to additional rows as needed. The AddPad form accepts common audio formats: **MP3, WAV, OGG, FLAC, AAC, M4A, WebM** (max 3 MB). A 3 MB file becomes about 4.2 million characters as a data URL. Chrome's localStorage holds about 5.24 million characters, so every accepted file fits. Older versions accepted 4 MB files, and the load check still accepts them, so old pads still load. Sound files load on first play (`preload="none"`).
+The app loads up to 8 default pads plus any saved custom pads. On load, each saved pad is checked. A pad is skipped if it has extra fields, an invalid colour, an over-long label or sound, or a sound that is not a base64 data URL for an allowed format. The grid wraps to additional rows as needed. The AddPad form accepts common audio formats: **MP3, WAV, OGG, FLAC, AAC, M4A, WebM** (max 3 MB). A 3 MB file becomes about 4.2 million characters as a data URL. Chrome's localStorage holds about 5.24 million characters, so every accepted file fits. Older versions accepted 4 MB files, and the load check still accepts them, so old pads still load. Sound files load on first play (`preload="none"`).
+
