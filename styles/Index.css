@@ -36,6 +36,34 @@
     --radius-md: 5px;
     --radius-lg: 8px;
     --radius-full: 50%;
+
+    /* Typography: 1.25 modular scale (major third), base 16px
+       h1 16×1.25², h2 16×1.25¹, body 16, small 16÷1.25¹,
+       overline 16÷1.25² = 10.24, rounded up to the 11px minimum */
+    --font-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    --text-h1: 25px;
+    --text-h2: 20px;
+    --text-pad: 20px; /* pad face label, same step as h2 */
+    --text-body: 16px;
+    --text-small: 13px;
+    --text-overline: 11px;
+    --text-icon: 32px; /* delete × glyph, not a reading size */
+
+    --leading-tight: 32px;  /* h1 */
+    --leading-snug: 28px;   /* h2, pad face */
+    --leading-normal: 24px; /* body */
+    --leading-small: 20px;  /* small */
+    --leading-overline: 16px;
+
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+
+    --tracking-normal: 0;
+    --tracking-tight: -0.01em;
+    --tracking-wide: 0.05em; /* all-caps only */
 }
 
 * {
@@ -45,7 +73,40 @@
 body {
     margin: 0;
     background-color: #1C1917;
-    line-height: 24px;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-normal);
+}
+
+/* One heading order: a single h1 (page title), then h2 sections.
+   Both come from the type scale, so the rank stays visible. */
+h1,
+h2 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: white;
+}
+
+h1 {
+    font-size: var(--text-h1);
+    line-height: var(--leading-tight);
+}
+
+h2 {
+    font-size: var(--text-h2);
+    line-height: var(--leading-snug);
+}
+
+/* Form controls do not inherit the page font on their own. */
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
 }
 
 main {
@@ -71,6 +132,19 @@ input:focus-visible {
     border-radius: var(--radius-sm);
 }
 
+/* Hidden text that screen readers still read as a description. */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 .skip-link {
     position: absolute;
     top: var(--space-2);
@@ -79,8 +153,8 @@ input:focus-visible {
     padding: var(--space-1) var(--space-3);
     background: #1C1917;
     color: white;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
     border: 1px solid #63DEED;
     border-radius: var(--radius-sm);
     transform: translateY(-200%);
@@ -91,9 +165,6 @@ input:focus-visible {
 }
 
 .app-title {
-    color: white;
-    font-size: 24px;
-    line-height: 32px;
     margin: 0 0 var(--space-4);
 }
 
@@ -103,8 +174,8 @@ input:focus-visible {
     gap: var(--space-3);
     margin-bottom: var(--space-5);
     color: white;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
     max-width: 100%;
 }
 
@@ -137,8 +208,8 @@ button {
     border: 3px solid white;
     border-radius: var(--radius-md);
     cursor: pointer;
-    font-size: 20px;
-    line-height: 28px;
+    font-size: var(--text-pad);
+    line-height: var(--leading-snug);
     position: relative;
 }
 
@@ -190,9 +261,9 @@ button.drag-over {
     left: var(--space-1);
     right: var(--space-1);
     z-index: var(--z-base);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 16px;
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-overline);
     padding: 0 var(--space-1);
     background: transparent;
     color: var(--pad-fg, #ffffff);
@@ -213,13 +284,13 @@ button.drag-over {
     display: flex;
     align-items: flex-start;
     justify-content: flex-end;
-    width: 44px;
-    height: 44px;
+    width: 28px;
+    height: 28px;
     padding: 0 var(--space-1) 0 0;
     border: none;
     border-radius: var(--radius-sm);
     background: transparent;
-    font-size: 32px;
+    font-size: var(--text-icon);
     line-height: 1;
     color: rgb(255, 255, 255);
     text-shadow: 1px 0 0 #1C1917, -1px 0 0 #1C1917, 0 1px 0 #1C1917, 0 -1px 0 #1C1917, 0 0 2px #1C1917;
@@ -227,7 +298,28 @@ button.drag-over {
     transition: opacity 0.15s;
 }
 
+/* The button box is a 28px target, so the hit area stays close to the ×
+   while still passing the 24px WCAG 2.5.8 minimum. Drop the ring on the box
+   and draw it on the × instead, so the × stays in the centre of the ring and does not move.
+   Measured from the rendered 32px ×: its ink centre is 15.9px from the right
+   edge and 18px from the top. A 22px rounded square centred there leaves a
+   3.5px gap to the glyph. */
 .delete-btn:focus-visible {
+    outline: none;
+}
+
+.delete-btn::after {
+    content: "";
+    position: absolute;
+    top: 7px;   /* 18px to the ink centre, minus half of 22px */
+    right: 4.9px; /* 15.9px to the ink centre, minus half of 22px */
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-sm);
+    pointer-events: none;
+}
+
+.delete-btn:focus-visible::after {
     outline: 2px solid white;
     outline-offset: 0;
     box-shadow: 0 0 0 2px #1C1917;
@@ -252,10 +344,7 @@ button.drag-over {
 }
 
 .add-pad-form h2 {
-    color: white;
     margin: 0 0 var(--space-1);
-    font-size: 16px;
-    line-height: 24px;
 }
 
 .form-row {
@@ -266,8 +355,9 @@ button.drag-over {
 
 .form-row label {
     color: white;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-small);
     min-width: 80px;
     text-align: right;
 }
@@ -276,8 +366,8 @@ button.drag-over {
 .form-row input[type="file"] {
     flex: 1;
     min-width: 0;
-    font-size: 13px;
-    line-height: 20px;
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
 }
 
 .form-row input[type="text"] {
@@ -309,6 +399,12 @@ button.drag-over {
     border-radius: var(--radius-sm);
 }
 
+/* The warn rule above removes the outline, so restore the focus ring on focus. */
+.form-row input[type="color"].key-input-warn:focus-visible {
+    outline: 2px solid #63DEED;
+    outline-offset: 2px;
+}
+
 /* The colour warning shares a narrow row, so it wraps instead of pushing. */
 .key-warning#add-pad-color-warning {
     white-space: normal;
@@ -324,8 +420,8 @@ button.drag-over {
 }
 
 .key-warning {
-    font-size: 11px;
-    line-height: 16px;
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
     color: #ff6b6b;
     margin-left: var(--space-1);
     white-space: nowrap;
@@ -341,9 +437,11 @@ button.drag-over {
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: white;
     background: rgba(255, 255, 255, 0.1);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-small);
     padding: var(--space-2) 0;
+    min-height: 44px;
     border-radius: var(--radius-md);
     cursor: pointer;
     margin-top: var(--space-1);
@@ -365,8 +463,8 @@ button.drag-over {
     border: 2px solid rgba(255, 255, 255, 0.3);
     background: rgba(255, 255, 255, 0.15);
     color: white;
-    font-size: 22px;
-    line-height: 24px;
+    font-size: var(--text-pad);
+    line-height: var(--leading-normal);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -421,6 +519,11 @@ button.drag-over {
     main {
         padding-inline: var(--space-12);
     }
+}
+
+/* 8 columns only where a pad stays wide enough for the 13px label.
+   At 1024px, 8 columns left each pad about 95px and the label was cut short. */
+@media (min-width: 1280px) {
     .pad-container {
         grid-template-columns: repeat(8, minmax(0, 1fr));
     }

@@ -32,9 +32,19 @@ describe('contrast fixes in styles/Index.css', () => {
   })
 
   it('keeps a visible focus ring on the delete button', () => {
-    const rule = block('.delete-btn:focus-visible')
+    const rule = block('.delete-btn:focus-visible::after')
     expect(rule).toMatch(/outline:\s*2px solid white/)
     expect(rule).toMatch(/box-shadow:\s*0 0 0 2px #1C1917/)
+  })
+
+  it('centres a rounded square ring on the ×, not on the 44px target', () => {
+    expect(block('.delete-btn:focus-visible')).toMatch(/outline:\s*none/)
+    const ring = block('.delete-btn::after')
+    expect(ring).toMatch(/width:\s*22px/)
+    expect(ring).toMatch(/height:\s*22px/)
+    expect(ring).toMatch(/top:\s*7px/)
+    expect(ring).toMatch(/right:\s*4\.9px/)
+    expect(ring).toMatch(/border-radius:\s*var\(--radius-sm\)/)
   })
 
   it('shows a focus ring on the pad grid that the skip link focuses', () => {
